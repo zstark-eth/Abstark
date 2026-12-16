@@ -168,6 +168,7 @@ pub mod AA {
 
     #[generate_trait]
     impl SpendingPolicyInternal of SpendingPolicyInternalTrait{
+
         fn check_and_update_spending(ref self: ContractState, session_key: felt252, calls: Span<Call>) {
             let now = get_block_timestamp();
         
@@ -179,9 +180,9 @@ pub mod AA {
                 let token = *call.to;
                 let selector = *call.selector;
         
-                let is_transfer = selector == selector!("transfer")||selector == selector!("transfer_from");
+                let is_transfer = selector == selector!("transfer") || selector == selector!("transfer_from") || selector == selector!("transferFrom");
         
-                let is_approval = selector == selector!("approve")||selector == selector!("increase_allowance");
+                let is_approval = selector == selector!("approve") || selector == selector!("increase_allowance") || selector == selector!("increaseAllowance");
         
                 if is_approval {
                     let policy = self.spending_policies.entry((session_key, token)).read();
@@ -201,7 +202,7 @@ pub mod AA {
                             let previous_selector = *previous_call.selector;
         
                             let previous_is_transfer = previous_selector == selector!("transfer") ||
-                                previous_selector == selector!("transfer_from");
+                                previous_selector == selector!("transfer_from") || previous_selector == selector!("transferFrom");
         
                             if *previous_call.to == token && previous_is_transfer {
                                 already_processed = true;
@@ -219,10 +220,10 @@ pub mod AA {
                                 let current_selector = *current_call.selector;
         
                                 let current_is_transfer = current_selector == selector!("transfer") ||
-                                    current_selector == selector!("transfer_from");
+                                    current_selector == selector!("transfer_from") || current_selector == selector!("transferFrom");
         
                                 if (*current_call.to == token && current_is_transfer) {
-                                    if current_selector == selector!("transfer_from") {
+                                    if current_selector == selector!("transfer_from") || current_selector == selector!("transferFrom") {
                                     let felt_aa_address: felt252 = get_contract_address().into();
                                     assert!(current_call.calldata.len() >= 4, "Spending: transfer_from calldata too short");
                                         assert!(*current_call.calldata.at(0) == felt_aa_address, "from must be self address in transfer from");

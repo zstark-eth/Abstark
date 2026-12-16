@@ -74,7 +74,7 @@ mod test{
 
     #[should_panic(expected: "Spending: exceeds per-call limit")]
     #[test]
-    fn test_wrong_max_per_call(){
+    fn test_transferFrom_camel_case_wrong_max_per_call(){
         let contract = declare("aa_experiment::AA").unwrap().contract_class();
         // put calldata of constructor
         let constructor_calldata = array![3, 1, 2, 3, 2];
@@ -90,6 +90,7 @@ mod test{
         };
     
         let account = IAccountDispatcher { contract_address:  contract_address};
+        let felt_address: felt252 = contract_address.try_into().unwrap();
     
         // creating pair where 1234567 is testing private key, not real
         let key_pair =
@@ -101,8 +102,8 @@ mod test{
         let (r, s) = key_pair.sign(tx_hash).unwrap();
     
         let usdc: ContractAddress = 0x12345;
-        let session_contract_a = SessionEntrypoint{target_contract: usdc, selector: selector!("transfer")};
-        let call = Call { to: usdc, selector: selector!("transfer"), calldata: array![0x02034, 6000000, 0].span()};
+        let session_contract_a = SessionEntrypoint{target_contract: usdc, selector: selector!("transferFrom")};
+        let call = Call { to: usdc, selector: selector!("transferFrom"), calldata: array![felt_address, 0x02034, 6000000, 0].span()};
         let signature = array![key_felt, r, s].span();
 
         start_cheat_caller_address(contract_address, contract_address);
@@ -114,6 +115,54 @@ mod test{
         start_cheat_signature(contract_address, signature);
         start_cheat_caller_address(contract_address, Zero::zero());
         account.__execute__(array![call]);
+
+    }
+
+    #[should_panic(expected: "Spending: exceeds transaction limit")]
+    #[test]
+    fn test_mixed_transfer_and_transferFrom_transaction_limit(){
+        let contract = declare("aa_experiment::AA").unwrap().contract_class();
+        // put calldata of constructor
+        let constructor_calldata = array![3, 1, 2, 3, 2];
+    
+        // deploy AA and get address
+        let (contract_address, _) = contract
+            .deploy(@constructor_calldata)
+            .unwrap();
+    
+        // create dispatcher
+        let dispatcher = IAccountManagementDispatcher {
+            contract_address,
+        };
+    
+        let account = IAccountDispatcher { contract_address:  contract_address};
+        let felt_address: felt252 = contract_address.try_into().unwrap();
+    
+        // creating pair where 1234567 is testing private key, not real
+        let key_pair = KeyPairTrait::<felt252, felt252>::from_secret_key(1234567);
+    
+        //getting its public key, hash and start cheating
+        let key_felt = key_pair.public_key;
+        let tx_hash = 0x123456;
+        let (r, s) = key_pair.sign(tx_hash).unwrap();
+    
+        let usdc: ContractAddress = 0x12345;
+        let session_contract_a = SessionEntrypoint{target_contract: usdc, selector: selector!("transferFrom")};
+        let session_contract_b = SessionEntrypoint{target_contract: usdc, selector: selector!("transfer")};
+        let call = Call { to: usdc, selector: selector!("transferFrom"), calldata: array![felt_address, 0x02034, 6000000, 0].span()};
+        let call_a = Call { to: usdc, selector: selector!("transfer"), calldata: array![0x02034, 6000000, 0].span()};
+
+        let signature = array![key_felt, r, s].span();
+
+        start_cheat_caller_address(contract_address, contract_address);
+        dispatcher.add_session_key(key_felt, 7200, 4, array![session_contract_a, session_contract_b]);
+        dispatcher.set_spending_policy(key_felt, usdc, 8000000, 10000000, 20000000, 10000);
+        stop_cheat_caller_address(contract_address);
+
+        start_cheat_transaction_hash(contract_address, tx_hash);
+        start_cheat_signature(contract_address, signature);
+        start_cheat_caller_address(contract_address, Zero::zero());
+        account.__execute__(array![call_a, call]);
 
     }
 
@@ -276,6 +325,48 @@ mod test{
         let usdc: ContractAddress = mock_address;
         let session_contract_a = SessionEntrypoint{target_contract: usdc, selector: selector!("approve")};
         let call_1 = Call { to: usdc, selector: selector!("approve"), calldata: array![0x02034, 60000000, 0].span()};
+
+        let signature = array![key_felt, r, s].span();
+
+        start_cheat_caller_address(contract_address, contract_address);
+        dispatcher.add_session_key(key_felt, 36000, 4, array![session_contract_a]);
+        dispatcher.set_spending_policy(key_felt, usdc, 8000000, 8000000, 10000000, 10000);
+        stop_cheat_caller_address(contract_address);
+
+        start_cheat_transaction_hash(contract_address, tx_hash);
+        start_cheat_signature(contract_address, signature);
+        start_cheat_caller_address(contract_address, Zero::zero());
+        account.__execute__(array![call_1]);
+    }
+
+    #[should_panic(expected: "Spending: allowance operations disabled")]
+    #[test]
+    fn test_rejected_increaseAllowance_in_spending_policy(){
+        let contract = declare("aa_experiment::AA").unwrap().contract_class();
+        let mock = declare("MockERC20").unwrap().contract_class();
+        // put calldata of constructor
+        let constructor_calldata = array![3, 1, 2, 3, 2];
+    
+        // deploy AA and get address
+        let (contract_address, _) = contract.deploy(@constructor_calldata).unwrap();
+        let (mock_address, _) = mock.deploy(@array![]).unwrap();
+        // create dispatcher
+        let dispatcher = IAccountManagementDispatcher {contract_address,};
+        let account = IAccountDispatcher { contract_address:  contract_address};
+        let mock_dispatcher = IMockERC20Dispatcher { contract_address: mock_address };
+        mock_dispatcher.mint(contract_address, 100000000_u256);
+    
+        // creating pair where 1234567 is testing private key, not real
+        let key_pair = KeyPairTrait::<felt252, felt252>::from_secret_key(1234567);
+    
+        //getting its public key, hash and start cheating
+        let key_felt = key_pair.public_key;
+        let tx_hash = 0x123456;
+        let (r, s) = key_pair.sign(tx_hash).unwrap();
+    
+        let usdc: ContractAddress = mock_address;
+        let session_contract_a = SessionEntrypoint{target_contract: usdc, selector: selector!("increaseAllowance")};
+        let call_1 = Call { to: usdc, selector: selector!("increaseAllowance"), calldata: array![0x02034, 60000000, 0].span()};
 
         let signature = array![key_felt, r, s].span();
 
@@ -500,7 +591,5 @@ mod test{
         assert!(dispatcher.get_spending_policy(key_felt, usdc).window_seconds == 20000, "all targets of spending policy for usdc must be on");
         assert!(dispatcher.get_spending_policy(key_felt, usdc).spent_in_window == 0, "all targets of spending policy for usdc must be on");
     }
-
-
 
 }

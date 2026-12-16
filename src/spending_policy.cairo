@@ -6,7 +6,7 @@ use super::types::Call;
     
         let amount_index = if selector == selector!("transfer") {
             1
-        } else { assert!(selector == selector!("transfer_from"), "Unsupported spending selector" );
+        } else { assert!(selector == selector!("transfer_from") || selector == selector!("transferFrom"), "Unsupported spending selector" );
             2
         };
     

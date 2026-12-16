@@ -8,6 +8,7 @@ use starknet::{ContractAddress};
    fn allowance(self: @TState, owner: ContractAddress, spender: ContractAddress) -> u256;
    fn transfer(ref self: TState, recipient: ContractAddress, amount: u256) -> bool;
    fn transfer_from(ref self: TState, sender: ContractAddress, recipient: ContractAddress, amount: u256) -> bool;
+   fn transferFrom(ref self: TState, sender: ContractAddress, recipient: ContractAddress, amount: u256) -> bool;
 }
 
 #[starknet::interface]
@@ -68,6 +69,21 @@ use starknet::{ContractAddress};
         }
 
         fn transfer_from(ref self: ContractState, sender: ContractAddress, recipient: ContractAddress, amount: u256) -> bool {
+            let caller = get_caller_address();
+            let allowed = self.allowances.entry(sender).entry(caller).read();
+            assert(allowed >= amount, 'Not enough allowance');
+            
+            let sender_balance = self.balances.entry(sender).read();
+            assert(sender_balance >= amount, 'Insufficient funds');
+            
+            self.balances.entry(sender).write(sender_balance - amount);
+            self.balances.entry(recipient).write(self.balances.entry(recipient).read() + amount);
+            self.allowances.entry(sender).entry(caller).write(allowed - amount);
+            
+            return true;
+        }
+
+          fn transferFrom(ref self: ContractState, sender: ContractAddress, recipient: ContractAddress, amount: u256) -> bool {
             let caller = get_caller_address();
             let allowed = self.allowances.entry(sender).entry(caller).read();
             assert(allowed >= amount, 'Not enough allowance');
