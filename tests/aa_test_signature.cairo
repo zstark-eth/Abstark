@@ -2,6 +2,7 @@ use snforge_std::cheatcodes::execution_info::contract_address;
 
 #[cfg(test)]
 mod tests{
+    use aa_experiment::components::upgradeable::IUpgradeableSafeDispatcherTrait;
     use openzeppelin_account::utils::signature;
     use super::contract_address;
     use openzeppelin_account::account;
@@ -12,6 +13,7 @@ mod tests{
     use snforge_std::signature::SignerTrait;
     use snforge_std::signature::stark_curve::{StarkCurveKeyPairImpl, StarkCurveSignerImpl};
     use core::num::traits::Zero;
+    use snforge_std::byte_array::try_deserialize_bytearray_error;
     
     use aa_experiment::interfaces::IAccountManagementDispatcher;
     use aa_experiment::interfaces::IAccountManagementDispatcherTrait;
@@ -21,14 +23,13 @@ mod tests{
     use aa_experiment::interfaces::IAccountSafeDispatcherTrait;
     use aa_experiment::interfaces::ISRC5Dispatcher;
     use aa_experiment::interfaces::ISRC5DispatcherTrait;
- 
-    
+    //use aa_experiment::components::upgradeable::IUpgradeableDispatcher;
+    //use aa_experiment::components::upgradeable::IUpgradeableDispatcherTrait;
+    use aa_experiment::components::upgradeable::IUpgradeableSafeDispatcher;
+  
     use aa_experiment::SessionEntrypoint;
     use aa_experiment::Call;
     use aa_experiment::mock::{IMockERC20Dispatcher, IMockERC20DispatcherTrait};
-
-
-
 
     #[test]
     fn test_checking_multisig() {
@@ -232,6 +233,39 @@ mod tests{
         assert!(wrong_valid != starknet::VALIDATED, "wrong sig musn't be validated");
         let wrong_valid_1 = account.is_valid_signature(tx_hash, array![key_felt_a, r_a, s_a, key_felt_b, r_wrong, s_wrong]);
         assert!(wrong_valid_1 == 0, "wrong sig musn't be validated");
+    }
+
+    // test upgradeable
+    #[feature("safe_dispatcher")]
+    #[test]
+    fn test_unauthorized_cannot_upgrade(){
+        let key_pair_a = KeyPairTrait::<felt252, felt252>::from_secret_key(1234567);
+
+        let key_pair_b = KeyPairTrait::<felt252, felt252>::from_secret_key(2987235);
+
+        let key_felt_a = key_pair_a.public_key;
+        let key_felt_b = key_pair_b.public_key;
+       
+        let contract = declare("aa_experiment::AA").unwrap().contract_class();
+        // put calldata of constructor
+        let constructor_calldata = array![2, key_felt_a, key_felt_b, 2];
+
+        // deploy AA and get address
+        let (contract_address, _) = contract.deploy(@constructor_calldata).unwrap();
+
+        let dispatcher = IUpgradeableSafeDispatcher { contract_address:  contract_address};
+        start_cheat_caller_address(contract_address, 0x1234);
+        let res = dispatcher.upgrade(0);
+        match res{
+            Result::Ok(_) => {
+                assert!(false, "must be rejected");
+            },
+            Result::Err(panic_data) => {
+                let error = try_deserialize_bytearray_error(panic_data.span()).expect('Wrong panic format');
+                assert!(error == "Only self call allowed", "Unexpected revert reason");
+            }
+        }
+
     }
 
     

@@ -1,6 +1,6 @@
 use aa_experiment::RecoveryStatus;
-use aa_experiment::AA;
 use snforge_std::cheatcodes::execution_info::contract_address;
+use aa_experiment::components::guardian_recovery::GuardianRecoveryComponent;
 
 #[cfg(test)]
 mod tests{
@@ -17,7 +17,8 @@ mod tests{
     use snforge_std::signature::stark_curve::{StarkCurveKeyPairImpl, StarkCurveSignerImpl};
     use snforge_std::byte_array::try_deserialize_bytearray_error;
     use core::num::traits::Zero;
-    use super::AA;
+    use super::GuardianRecoveryComponent;
+    
     
     use aa_experiment::interfaces::{IAccountManagementDispatcher, IAccountManagementDispatcherTrait, IAccountManagementSafeDispatcher,
     IAccountManagementSafeDispatcherTrait, IAccountDispatcher, IAccountDispatcherTrait, IAccountSafeDispatcher, IAccountSafeDispatcherTrait};
@@ -77,7 +78,7 @@ mod tests{
         cheat_caller_address(contract_address, Zero::zero(), CheatSpan::TargetCalls(1));
         let mut spy = spy_events();
         account.__execute__(array![call_exe]);
-        spy.assert_emitted( @array![(contract_address, AA::Event::RecoveryExecuted(aa_experiment::RecoveryExecuted { proposal_id: 1, old_pub_key: 0, new_pub_key: 0, old_threshold: 2, new_threshold: 1, executed_at: execute_after + 5, via_timelock: true } ))]);
+        spy.assert_emitted( @array![(contract_address, GuardianRecoveryComponent::Event::RecoveryExecuted(aa_experiment::RecoveryExecuted { proposal_id: 1, old_pub_key: 0, new_pub_key: 0, old_threshold: 2, new_threshold: 1, executed_at: execute_after + 5, via_timelock: true } ))]);
         assert!(dispatcher.get_recovery_proposal(1).status == RecoveryStatus::Executed, "Invalid recovery status");
         assert!(dispatcher.get_recovery_count() == 1, "Invalid num of recovery count");
         assert!(dispatcher.get_active_recovery_id() == 0, "Invalid recovery id");
@@ -166,7 +167,7 @@ mod tests{
         let mut spy = spy_events();
         let now = get_block_timestamp();
         account.__execute__(array![call_exe]);
-        spy.assert_emitted( @array![(contract_address, AA::Event::RecoveryExecuted(aa_experiment::RecoveryExecuted {
+        spy.assert_emitted( @array![(contract_address, GuardianRecoveryComponent::Event::RecoveryExecuted(aa_experiment::RecoveryExecuted {
                             proposal_id: 1,
                             old_pub_key: key_a_felt,
                             new_pub_key: 333,
@@ -237,7 +238,7 @@ mod tests{
         cheat_caller_address(contract_address, Zero::zero(), CheatSpan::TargetCalls(1));
         let mut spy = spy_events();
         account.__execute__(array![call_exe]);
-        spy.assert_emitted( @array![(contract_address, AA::Event::RecoveryCancelled(aa_experiment::RecoveryCancelled { proposal_id: 1, cancelled_at: get_block_timestamp()} ))]);
+        spy.assert_emitted( @array![(contract_address, GuardianRecoveryComponent::Event::RecoveryCancelled(aa_experiment::RecoveryCancelled { proposal_id: 1, cancelled_at: get_block_timestamp()} ))]);
 
         let cancelled_proposal = dispatcher.get_recovery_proposal(1);
         assert!(!dispatcher.get_public_keys(333), "must be false, after cancelled");
@@ -304,7 +305,7 @@ mod tests{
         account.__execute__(array![call_exe]);
         spy.assert_emitted( @array![(
                     contract_address,
-                    AA::Event::RecoveryExecuted(
+                    GuardianRecoveryComponent::Event::RecoveryExecuted(
                        aa_experiment::RecoveryExecuted {
                             proposal_id: 1,
                             old_pub_key: key_a_felt,
@@ -545,7 +546,7 @@ mod tests{
         account.__execute__(array![call_exe]);
         spy.assert_emitted( @array![(
                     contract_address,
-                    AA::Event::RecoveryExecuted(
+                    GuardianRecoveryComponent::Event::RecoveryExecuted(
                        aa_experiment::RecoveryExecuted {
                             proposal_id: 1,
                             old_pub_key: key_a_felt,
@@ -984,8 +985,8 @@ mod tests{
         let mut spy = spy_events();
         let now = get_block_timestamp();
         account.__execute__(array![call_exe]);
-        spy.assert_emitted( @array![(contract_address, AA::Event::GuardianRemoved(aa_experiment::GuardianRemoved { guardian:  guard_address} ))]);
-        spy.assert_emitted( @array![(contract_address, AA::Event::RecoveryCancelled(aa_experiment::RecoveryCancelled { proposal_id: 1, cancelled_at: now}))]);
+        spy.assert_emitted( @array![(contract_address, GuardianRecoveryComponent::Event::GuardianRemoved(aa_experiment::GuardianRemoved { guardian:  guard_address} ))]);
+        spy.assert_emitted( @array![(contract_address, GuardianRecoveryComponent::Event::RecoveryCancelled(aa_experiment::RecoveryCancelled { proposal_id: 1, cancelled_at: now}))]);
 
         let new_proposal = dispatcher.get_recovery_proposal(1);
         assert!(!dispatcher.get_is_guardian(guard_address), "Guardian must be removed");
@@ -1062,7 +1063,7 @@ mod tests{
         cheat_caller_address(contract_address, Zero::zero(), CheatSpan::TargetCalls(1));
         let mut spy = spy_events();
         account.__execute__(array![call_exe]);
-        spy.assert_emitted( @array![(contract_address, AA::Event::GuardianRemoved(aa_experiment::GuardianRemoved { guardian:  0x2222} ))]);
+        spy.assert_emitted( @array![(contract_address, GuardianRecoveryComponent::Event::GuardianRemoved(aa_experiment::GuardianRemoved { guardian:  0x2222} ))]);
 
         let new_proposal = dispatcher.get_recovery_proposal(1);
         assert!(!dispatcher.get_is_guardian(0x2222), "Guardian must be removed");

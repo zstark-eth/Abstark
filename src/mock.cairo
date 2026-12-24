@@ -83,7 +83,7 @@ use starknet::{ContractAddress};
             return true;
         }
 
-          fn transferFrom(ref self: ContractState, sender: ContractAddress, recipient: ContractAddress, amount: u256) -> bool {
+        fn transferFrom(ref self: ContractState, sender: ContractAddress, recipient: ContractAddress, amount: u256) -> bool {
             let caller = get_caller_address();
             let allowed = self.allowances.entry(sender).entry(caller).read();
             assert(allowed >= amount, 'Not enough allowance');

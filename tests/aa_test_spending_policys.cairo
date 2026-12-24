@@ -381,7 +381,6 @@ mod test{
         account.__execute__(array![call_1]);
     }
 
-
     #[test]
     fn test_spending_policy_between_two_different_tokens(){
         let contract = declare("aa_experiment::AA").unwrap().contract_class();
