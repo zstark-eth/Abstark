@@ -438,7 +438,6 @@ mod test{
 
         assert!(usdc_policy.spent_in_window == 6000000, "USDC spending not recorded");
         assert!(!dai_policy.is_configured, "DAI policy should not be configured");
-
     }
 
     #[test]
@@ -490,7 +489,6 @@ mod test{
         let usdc_policy = dispatcher.get_spending_policy(key_felt, usdc);
 
         assert!(usdc_policy.spent_in_window == 6000000, "USDC spending not recorded");
-
     }
 
     #[should_panic(expected: "Unsupported transaction version")]

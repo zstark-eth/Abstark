@@ -60,7 +60,6 @@ mod tests{
         stop_cheat_chain_id(contract_address);
         println!("ACCOUNT: 0x{:x}", contract_address);
         println!("CAIRO HASH: 0x{:x}", cairo_hash);
-
     }
     // >
 
@@ -184,7 +183,6 @@ mod tests{
 
         let outside_execution_dispatcher = IOutsideExecutionV2Dispatcher { contract_address: contract_address };
         let outside_execution_safe_dispatcher = IOutsideExecutionV2SafeDispatcher { contract_address: contract_address };
-
 
         let call_a = StarknetCall { to: usdc, selector: selector!("transfer"), calldata:  array![0x222, 100000000, 0].span()};
 

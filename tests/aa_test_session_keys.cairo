@@ -1,8 +1,5 @@
-
 #[cfg(test)]
-
 mod tests{
-
     // use openzeppelin_account::account;
     use core::num::traits::Zero;
     use snforge_std::start_cheat_signature;
@@ -34,7 +31,6 @@ mod tests{
         let constructor_calldata = array![3, 1, 2, 3, 2];
 
         let (_contract_address, _) = contract.deploy(@constructor_calldata).unwrap();
-
     }  
 
     #[test]
@@ -826,8 +822,6 @@ mod tests{
             Result::Err(_) => {},
         }
         assert!(dispatcher.get_session_key(key_felt).calls_used == 0 , "calls used must be zero");
-
-
     }
 
     #[should_panic(expected: "signature len must be a multiple of 3")]
@@ -1064,8 +1058,7 @@ mod tests{
         }
         let session_key = dispatcher.get_session_key(key_felt);
 
-        assert!(session_key.calls_used == 0, "must be zero");
-        
+        assert!(session_key.calls_used == 0, "must be zero");   
     }
 
     #[feature("safe_dispatcher")]
@@ -1118,9 +1111,7 @@ mod tests{
         }
 
         let session_key = dispatcher.get_session_key(key_felt);
-        assert!(session_key.calls_used == 0, "must be zero");
-       
-        
+        assert!(session_key.calls_used == 0, "must be zero");   
     }
 
     #[should_panic(expected: "Empty calls array")]
@@ -1193,8 +1184,7 @@ mod tests{
         let session_contract_a = SessionEntrypoint{target_contract: usdc, selector: selector!("transfer")};
 
         start_cheat_caller_address(contract_address, contract_address);
-        dispatcher.add_session_key(key_felt, 4000, 3, array![session_contract_a]);
-      
+        dispatcher.add_session_key(key_felt, 4000, 3, array![session_contract_a]); 
     }
 
     #[should_panic(expected: "owner can't get session keys")]
@@ -1227,7 +1217,6 @@ mod tests{
 
         start_cheat_caller_address(contract_address, contract_address);
         dispatcher.add_session_key(key_felt, 7200, 4, array![session_contract_a]);
-        
     }
 
      #[test]
@@ -1289,8 +1278,6 @@ mod tests{
         assert!(dispatcher.get_spending_policy(key_felt, dai).window_start == 0, "all targets of spending policy for dai must be off");
         assert!(dispatcher.get_spending_policy(key_felt, dai).spent_in_window == 0, "all targets of spending policy for dai must be off");
         assert!(dispatcher.get_policy_tokens(key_felt).len() == 0, "policy tokens arr must be empty");
-
     }
-
  
 }

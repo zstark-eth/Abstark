@@ -1010,7 +1010,6 @@ mod tests{
         assert!(new_proposal.new_threshold == 1, "Invalid new threshold");
         assert!(dispatcher.get_recovery_count() == 1, "Invalid recovery count");
         assert!(dispatcher.get_threshold() == 2, "Must be still 2, after cancel");
-
     } 
 
     #[test]
@@ -1094,7 +1093,6 @@ mod tests{
         assert!(new_proposal.new_threshold == 1, "Invalid new threshold");
         assert!(dispatcher.get_recovery_count() == 1, "Invalid recovery count");
         assert!(dispatcher.get_threshold() == 2, "Invalid actual threshold");
-
     } 
 
     #[feature("safe_dispatcher")]

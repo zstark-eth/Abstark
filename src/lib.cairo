@@ -6,8 +6,9 @@ pub mod mock;
 pub mod outside_execution_hash;
 pub mod spending_policy;
 pub mod types;
+#[cfg(target: 'test')]
+pub mod aa_v2;
 pub use interfaces::{IAccount, IAccountManagement, IDeployable, IOutsideExecutionV2, ISRC5};
-
 pub use types::{
     Call, GuardianAdded, GuardianRemoved, OutsideExecution, RecoveryCancelled, RecoveryExecuted,
     RecoveryProposal, RecoveryProposed, RecoveryStatus, SessionEntrypoint, SessionKey,
@@ -202,13 +203,7 @@ pub mod AA {
 
     #[abi(embed_v0)]
     impl Deployable of super::IDeployable<ContractState> {
-        fn __validate_deploy__(
-            self: @ContractState,
-            class_hash: felt252,
-            contract_address_salt: felt252,
-            pub_keys: Array<felt252>,
-            threshold: u32,
-        ) -> felt252 {
+        fn __validate_deploy__(self: @ContractState, class_hash: felt252, contract_address_salt: felt252, pub_keys: Array<felt252>, threshold: u32) -> felt252 {
             let tx_info = get_tx_info().unbox();
             assert!(get_caller_address() == Zero::zero(), "Only protocol call allowed");
             assert!(
@@ -236,9 +231,7 @@ pub mod AA {
             self.guardian_recovery.remove_guardian_internal(address);
         }
 
-        fn initiate_recovery(
-            ref self: ContractState, old_pub_key: felt252, new_pub_key: felt252, new_threshold: u32,
-        ) {
+        fn initiate_recovery( ref self: ContractState, old_pub_key: felt252, new_pub_key: felt252, new_threshold: u32,) {
             self.guardian_recovery.initiate_recovery_internal(old_pub_key, new_pub_key, new_threshold);
         }
 
@@ -284,13 +277,7 @@ pub mod AA {
             self.guardian_recovery.recovery_count.read()
         }
 
-        fn add_session_key(
-            ref self: ContractState,
-            key: felt252,
-            expires_at: u64,
-            max_calls: u32,
-            allowed_entrypoints: Array<SessionEntrypoint>,
-        ) {
+        fn add_session_key(ref self: ContractState, key: felt252, expires_at: u64, max_calls: u32, allowed_entrypoints: Array<SessionEntrypoint>,) {
             assert!(get_caller_address() == get_contract_address(), "Only self call allowed");
 
             self.session_key.add_session_key_internal(key, expires_at, max_calls, allowed_entrypoints);
@@ -362,9 +349,7 @@ pub mod AA {
             self.spending_policy.spending_policies.entry((session_key, token)).write(new_spending_policy);
         }
 
-        fn get_spending_policy(
-            self: @ContractState, session_key: felt252, token: ContractAddress,
-        ) -> SpendingPolicy {
+        fn get_spending_policy( self: @ContractState, session_key: felt252, token: ContractAddress) -> SpendingPolicy {
             self.spending_policy.spending_policies.entry((session_key, token)).read()
         }
 
@@ -383,9 +368,7 @@ pub mod AA {
             result
         }
 
-        fn remove_spending_policy(
-            ref self: ContractState, session_key: felt252, token: ContractAddress,
-        ) {
+        fn remove_spending_policy(ref self: ContractState, session_key: felt252, token: ContractAddress) {
             assert!(get_caller_address() == get_contract_address(), "Only self call allowed");
             let new_spending_policy = SpendingPolicy {
                 is_configured: false,
@@ -416,9 +399,7 @@ pub mod AA {
             is_nonce_available(self, nonce)
         }
 
-        fn execute_from_outside_v2(
-            ref self: ContractState, outside_execution: OutsideExecution, signature: Span<felt252>,
-        ) -> Array<Span<felt252>> {
+        fn execute_from_outside_v2(ref self: ContractState, outside_execution: OutsideExecution, signature: Span<felt252>) -> Array<Span<felt252>> {
             let tx_info = get_tx_info().unbox();
             self.outside_execution.assert_outside_execution_preconditions(outside_execution);
             let message_hash = hash_outside_execution_message(
@@ -447,6 +428,11 @@ pub mod AA {
     impl SpendingLibImpl = SpendingPolicyComponent::SpendingImpl<ContractState>;
     impl SessionLibImpl = SessionKeyComponent::SessionKeyImpl<ContractState>;
     impl GuardianLibImpl = GuardianRecoveryComponent::GuardianImpl<ContractState>;
-    impl OutsideExecutionLibImpl = OutsideExecutionComponent::OutsideExecutionImpl<ContractState>;
-    
+    impl OutsideExecutionLibImpl = OutsideExecutionComponent::OutsideExecutionImpl<ContractState>; 
 }
+
+
+
+
+
+
