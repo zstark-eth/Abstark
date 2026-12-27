@@ -1,42 +1,46 @@
 name: CI
-
+ 
 on:
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
-
+ 
 env:
-  SCARB_VERSION: "2.19.5"
-
+  SCARB_VERSION: "2.22.0"
+  SNFOUNDRY_VERSION: "0.65.0"
+ 
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-
+ 
       - uses: software-mansion/setup-scarb@v1
         with:
           scarb-version: ${{ env.SCARB_VERSION }}
-
+ 
       - name: Build
         run: |
           scarb --version
           scarb build
-
+ 
   test:
     runs-on: ubuntu-24.04
     needs: build
     steps:
       - uses: actions/checkout@v5
-
+ 
       - uses: software-mansion/setup-scarb@v1
         with:
           scarb-version: ${{ env.SCARB_VERSION }}
-
+ 
       - uses: foundry-rs/setup-snfoundry@v3
-
+        with:
+          starknet-foundry-version: ${{ env.SNFOUNDRY_VERSION }}
+ 
       - name: Test
         run: |
           snforge --version
           scarb test
+

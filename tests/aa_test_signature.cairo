@@ -425,7 +425,7 @@ mod tests{
         let message_hash =  calculate_outside_execution_hash(contract_address, 'SN_SEPOLIA', outside_execution);
         let (r_a_1, s_a_1) = key_pair_a.sign(message_hash).unwrap();
         let (r_b_1, s_b_1) = key_pair_b.sign(message_hash).unwrap();
-        let signature_1 = array![key_felt_a, r_a_1, s_a_1, key_felt_b, r_b_1, s_b_1].span();
+        let signature_1 = array![key_felt_a, r_a_1, s_a_1, key_felt_b, r_b_1, s_b_1];
         outside_execution_dispatcher.execute_from_outside_v2(outside_execution, signature_1.span());
         
         start_cheat_transaction_hash(contract_address, tx_hash);
