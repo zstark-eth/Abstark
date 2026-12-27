@@ -324,4 +324,5 @@ Limitations and security notes
 12. Mock contracts are test-only. In particular, MockERC20.mint has no production-grade access control.
 13. TypeScript deployment scripts: these scripts were written for earlier project stages and must be revalidated against the current artifacts before a new deployment.
 License
-No license was specified in the materials provided for this project. Before publishing the repository publicly, add a LICENSE file and choose a license that matches your intentions.
+## License
+Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
